@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { User, Building2, Globe, Briefcase, Plus, Loader2, MapPin, Mail, Phone, Calendar, Landmark, Users, Trash2 } from 'lucide-react';
-import type { InvestisseurFormData, Investisseur, Actionnaire } from '../types';
+import { useState, useEffect } from 'react';
+import { User, Building2, Globe, Briefcase, Plus, Loader2, MapPin, Mail, Phone, Calendar, Landmark, Users, Trash2, ChevronDown } from 'lucide-react';
+import type { InvestisseurFormData, Investisseur, Actionnaire, SecteurActivite } from '../types';
 import { useToast } from '../contexts/ToastContext';
-import { createInvestisseur, getInvestisseurs } from '../lib/api';
+import { createInvestisseur, getInvestisseurs, getSecteurs } from '../lib/api';
 
 const FORMES_JURIDIQUES = [
   'SPA', 'SARL', 'EURL', 'SNC', 'SCS', 'SCA',
@@ -12,17 +12,6 @@ const FORMES_JURIDIQUES = [
 const NATIONALITES = [
   'Algérienne', 'Française', 'Marocaine', 'Tunisienne', 'Libyenne',
   'Égyptienne', 'Émiratie', 'Saoudienne', 'Étrangère (autre)',
-];
-
-const SECTEURS = [
-  'Agroalimentaire',
-  'Agriculture',
-  'Élevage',
-  'Pêche',
-  'Investissement',
-  'Industrie',
-  'Tourisme',
-  'Autre'
 ];
 
 const FORMES_EXISTENCE = [
@@ -42,7 +31,7 @@ const DEFAULT: InvestisseurFormData = {
   "type": "Moral",
   "formeJuridique": "SARL",
   "nationalite": "Algérienne",
-  "secteur": "",
+  "secteursActivite": [],
   "adresse": "",
   "email": "",
   "telephone": "",
@@ -57,7 +46,22 @@ export default function InvestisseurForm({ onCreated, onCancel }: Props) {
   const [errors, setErrors] = useState<Partial<Record<keyof InvestisseurFormData, string>>>({});
   const [serverError, setServerError] = useState<string>('');
   const [saving, setSaving] = useState(false);
+  const [availableSecteurs, setAvailableSecteurs] = useState<SecteurActivite[]>([]);
+  const [sectorDropdownOpen, setSectorDropdownOpen] = useState(false);
   const { success, error: showError } = useToast();
+
+  // Load available sectors on component mount
+  useEffect(() => {
+    const loadSecteurs = async () => {
+      try {
+        const data = await getSecteurs();
+        setAvailableSecteurs(data);
+      } catch (err) {
+        console.error('Error loading sectors:', err);
+      }
+    };
+    loadSecteurs();
+  }, []);
 
   const set = (field: keyof InvestisseurFormData, value: any) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -208,16 +212,62 @@ export default function InvestisseurForm({ onCreated, onCancel }: Props) {
         <div>
           <label className="form-label">Secteur d'Activité</label>
           <div className="relative">
-            <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <select
-              value={form.secteur ?? ''}
-              onChange={e => set('secteur', e.target.value)}
-              className="form-input pl-9"
+            <button
+              type="button"
+              onClick={() => setSectorDropdownOpen(!sectorDropdownOpen)}
+              className="form-input w-full flex items-center justify-between text-left pl-9"
             >
-              <option value="">Non spécifié</option>
-              {SECTEURS.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+              <span className="text-slate-700">
+                {form.secteursActivite.length === 0 
+                  ? 'Sélectionner les secteurs...' 
+                  : `${form.secteursActivite.length} secteur(s) sélectionné(s)`}
+              </span>
+              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${sectorDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            {sectorDropdownOpen && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
+                {availableSecteurs.length === 0 ? (
+                  <div className="px-4 py-3 text-sm text-slate-500">Aucun secteur disponible</div>
+                ) : (
+                  availableSecteurs.map(s => (
+                    <label key={s.id} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.secteursActivite.some(sel => sel.id === s.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            set('secteursActivite', [...form.secteursActivite, s]);
+                          } else {
+                            set('secteursActivite', form.secteursActivite.filter(sel => sel.id !== s.id));
+                          }
+                        }}
+                        className="w-4 h-4 rounded border-slate-300 text-emerald-600"
+                      />
+                      <span className="text-sm text-slate-700">{s.nom}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+            )}
           </div>
+          {/* Display selected sectors as tags */}
+          {form.secteursActivite.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {form.secteursActivite.map(s => (
+                <div key={s.id} className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-medium">
+                  {s.nom}
+                  <button
+                    type="button"
+                    onClick={() => set('secteursActivite', form.secteursActivite.filter(sel => sel.id !== s.id))}
+                    className="ml-1 hover:text-emerald-900"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Conditional Fields for Personne Morale */}

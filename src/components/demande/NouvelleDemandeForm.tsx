@@ -386,8 +386,10 @@ export default function NouvelleDemandeForm({ demande, onSaved }: Props) {
                       <span className="text-xs text-slate-600 flex items-center gap-1">
                         <Globe className="w-3 h-3 text-slate-400" />{selectedInv.nationalite}
                       </span>
-                      {selectedInv.secteur && (
-                        <span className="text-xs text-slate-500">{selectedInv.secteur}</span>
+                      {selectedInv.secteursActivite && selectedInv.secteursActivite.length > 0 && (
+                        <span className="text-xs text-slate-500">
+                          {selectedInv.secteursActivite.map(s => s.nom).join(', ')}
+                        </span>
                       )}
                     </div>
                   </div>

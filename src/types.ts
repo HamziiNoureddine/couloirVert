@@ -30,6 +30,14 @@ export interface Commune {
   daira?: Daira;
 }
 
+// ---- Secteur d'Activité ----
+export interface SecteurActivite {
+  id?: number;
+  nom: string;
+  code: string;
+  description?: string;
+}
+
 // ---- Investisseur ----
 export interface Actionnaire {
   id?: number;
@@ -45,7 +53,7 @@ export interface Investisseur {
   type: 'Physique' | 'Moral';
   formeJuridique: string;
   nationalite: string;
-  secteur?: string;
+  secteursActivite?: SecteurActivite[];
   adresse?: string;
   email?: string;
   telephone?: string;
@@ -141,8 +149,7 @@ export interface InvestisseurFormData {
   type: 'Physique' | 'Moral';
   formeJuridique: string;
   nationalite: string;
- 
-  secteur: string;
+  secteursActivite: SecteurActivite[];
   adresse: string;
   email: string;
   telephone: string;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ToastProvider } from './contexts/ToastContext';
 import AppLayout from './components/layout/AppLayout';
 import DashboardPage from './components/pages/DashboardPage';
@@ -53,12 +53,67 @@ function PlaceholderPage({ title }: { title: string }) {
 }
 
 export default function App() {
-  const [page, setPage] = useState<PageId>('dashboard');
+  // Initialize state from localStorage
+  const getInitialPage = (): PageId => {
+    const saved = localStorage.getItem('app-current-page');
+    return (saved as PageId) || 'dashboard';
+  };
+
+  const getInitialDemande = (): DemandeFonciere | undefined => {
+    const saved = localStorage.getItem('app-selected-demande');
+    return saved ? JSON.parse(saved) : undefined;
+  };
+
+  const getInitialInvestisseur = (): Investisseur | undefined => {
+    const saved = localStorage.getItem('app-selected-investisseur');
+    return saved ? JSON.parse(saved) : undefined;
+  };
+
+  const getInitialProjet = (): Projet | undefined => {
+    const saved = localStorage.getItem('app-selected-projet');
+    return saved ? JSON.parse(saved) : undefined;
+  };
+
+  const [page, setPageState] = useState<PageId>(getInitialPage());
   const [editingDemande, setEditingDemande] = useState<DemandeFonciere | undefined>(undefined);
-  const [selectedDemande, setSelectedDemande] = useState<DemandeFonciere | undefined>(undefined);
+  const [selectedDemande, setSelectedDemandeState] = useState<DemandeFonciere | undefined>(getInitialDemande());
   const [editingInvestisseur, setEditingInvestisseur] = useState<Investisseur | undefined>(undefined);
-  const [selectedInvestisseur, setSelectedInvestisseur] = useState<Investisseur | undefined>(undefined);
-  const [selectedProjet, setSelectedProjet] = useState<Projet | undefined>(undefined);
+  const [selectedInvestisseur, setSelectedInvestisseurState] = useState<Investisseur | undefined>(getInitialInvestisseur());
+  const [selectedProjet, setSelectedProjetState] = useState<Projet | undefined>(getInitialProjet());
+  const [investisseursRefreshKey, setInvestisseursRefreshKey] = useState(0);
+
+  // Persist state to localStorage when it changes
+  const setPage = (newPage: PageId) => {
+    setPageState(newPage);
+    localStorage.setItem('app-current-page', newPage);
+  };
+
+  const setSelectedDemande = (demande: DemandeFonciere | undefined) => {
+    setSelectedDemandeState(demande);
+    if (demande) {
+      localStorage.setItem('app-selected-demande', JSON.stringify(demande));
+    } else {
+      localStorage.removeItem('app-selected-demande');
+    }
+  };
+
+  const setSelectedInvestisseur = (investisseur: Investisseur | undefined) => {
+    setSelectedInvestisseurState(investisseur);
+    if (investisseur) {
+      localStorage.setItem('app-selected-investisseur', JSON.stringify(investisseur));
+    } else {
+      localStorage.removeItem('app-selected-investisseur');
+    }
+  };
+
+  const setSelectedProjet = (projet: Projet | undefined) => {
+    setSelectedProjetState(projet);
+    if (projet) {
+      localStorage.setItem('app-selected-projet', JSON.stringify(projet));
+    } else {
+      localStorage.removeItem('app-selected-projet');
+    }
+  };
 
   const handleNavigate = (id: string) => {
     setPage(id as PageId);
@@ -93,6 +148,7 @@ export default function App() {
   };
 
   const handleSavedInvestisseur = () => {
+    setInvestisseursRefreshKey(prev => prev + 1);
     setTimeout(() => setPage('investisseurs'), 500);
   };
 
@@ -138,6 +194,7 @@ export default function App() {
       case 'investisseurs':
         return (
           <InvestisseurListPage
+            refreshKey={investisseursRefreshKey}
             onNew={() => { setEditingInvestisseur(undefined); setPage('investisseur-form'); }}
             onEdit={handleEditInvestisseur}
             onView={handleViewInvestisseur}

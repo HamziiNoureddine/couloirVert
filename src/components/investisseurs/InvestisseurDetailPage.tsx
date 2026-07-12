@@ -134,9 +134,19 @@ export default function InvestisseurDetailPage({ investisseur, onBack, onEdit, o
               <div className="grid sm:grid-cols-2 gap-y-6 gap-x-8 border-t border-slate-100 pt-8">
                 <div>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                    <Briefcase className="w-3 h-3 text-slate-300" /> Secteur d'activité
+                    <Briefcase className="w-3 h-3 text-slate-300" /> Secteur(s) d'activité
                   </p>
-                  <p className="font-bold text-slate-800">{investisseur.secteur || 'Non spécifié'}</p>
+                  {investisseur.secteursActivite && investisseur.secteursActivite.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {investisseur.secteursActivite.map(s => (
+                        <span key={s.id} className="text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-medium">
+                          {s.nom}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="font-bold text-slate-800">Non spécifié</p>
+                  )}
                 </div>
                 
                 {isMoral && investisseur.capitalSocial != null && (
@@ -165,9 +175,28 @@ export default function InvestisseurDetailPage({ investisseur, onBack, onEdit, o
                     <p className="font-bold text-slate-800">{FORME_EXISTENCE_LABELS[investisseur.formeExistenceAlgerie] || investisseur.formeExistenceAlgerie}</p>
                   </div>
                 )}
+
+                {!isMoral && investisseur.date_naissance && (
+                   <div>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
+                      <Calendar className="w-3 h-3 text-slate-300" /> Date de Naissance
+                    </p>
+                    <p className="font-bold text-slate-800">{new Date(investisseur.date_naissance).toLocaleDateString()}</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
+
+          {/* Additional Information Card */}
+          {investisseur.autre_info && (
+            <div className="card p-6">
+              <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2 text-sm">
+                <FileText className="w-4 h-4 text-slate-600" /> Informations supplémentaires
+              </h3>
+              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{investisseur.autre_info}</p>
+            </div>
+          )}
 
           {/* Actionnaires (If Moral) */}
           {isMoral && investisseur.actionnaires && investisseur.actionnaires.length > 0 && (

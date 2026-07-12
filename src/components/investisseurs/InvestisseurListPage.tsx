@@ -5,12 +5,13 @@ import { getInvestisseurs, deleteInvestisseur } from '../../lib/api';
 import { useToast } from '../../contexts/ToastContext';
 
 interface Props {
+  refreshKey?: number;
   onNew: () => void;
   onEdit: (inv: Investisseur) => void;
   onView: (inv: Investisseur) => void;
 }
 
-export default function InvestisseurListPage({ onNew, onEdit, onView }: Props) {
+export default function InvestisseurListPage({ refreshKey = 0, onNew, onEdit, onView }: Props) {
   const [investisseurs, setInvestisseurs] = useState<Investisseur[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -29,7 +30,7 @@ export default function InvestisseurListPage({ onNew, onEdit, onView }: Props) {
       }
     };
     load();
-  }, []);
+  }, [refreshKey]);
 
   const filtered = investisseurs.filter(inv =>
     !search || inv.nom.toLowerCase().includes(search.toLowerCase()) ||
@@ -37,7 +38,7 @@ export default function InvestisseurListPage({ onNew, onEdit, onView }: Props) {
     inv.type.toLowerCase().includes(search.toLowerCase()) ||
     inv.formeJuridique?.toLowerCase().includes(search.toLowerCase()) ||
     inv.nationalite?.toLowerCase().includes(search.toLowerCase()) ||
-    inv.secteur?.toLowerCase().includes(search.toLowerCase()) ||
+    inv.secteursActivite?.some(s => s.nom.toLowerCase().includes(search.toLowerCase())) ||
     inv.email?.toLowerCase().includes(search.toLowerCase()) ||
     inv.telephone?.toLowerCase().includes(search.toLowerCase())
   );
@@ -181,10 +182,17 @@ export default function InvestisseurListPage({ onNew, onEdit, onView }: Props) {
                     <td className="text-slate-600 text-sm">{inv.formeJuridique}</td>
                     <td className="text-slate-600 text-sm">{inv.nationalite}</td>
                     <td>
-                      {inv.secteur ? (
-                        <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                          {inv.secteur}
-                        </span>
+                      {inv.secteursActivite && inv.secteursActivite.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {inv.secteursActivite.slice(0, 2).map((s, i) => (
+                            <span key={s.id || i} className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                              {s.nom}
+                            </span>
+                          ))}
+                          {inv.secteursActivite.length > 2 && (
+                            <span className="text-xs text-slate-500 font-medium">+{inv.secteursActivite.length - 2}</span>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-xs text-slate-400">—</span>
                       )}

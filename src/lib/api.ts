@@ -5,7 +5,7 @@ import type {
   DemandeFonciere, DemandeFormData,
   Investisseur, InvestisseurFormData, InvestisseurCount,
   Commune, Wilaya, Daira, Projet,
-  ProduitStratégique
+  ProduitStratégique, SecteurActivite
 } from '../types';
 
 const BASE = 'http://localhost:8080/api';
@@ -56,7 +56,7 @@ export const createInvestisseur = (data: InvestisseurFormData) => {
   // Convertir les chaînes vides en null
   const payload = {
     ...data,
-    secteur: data.secteur?.trim() || null,
+    secteursActivite: data.secteursActivite || [],
     adresse: data.adresse?.trim() || null,
     email: data.email?.trim() || null,
     telephone: data.telephone?.trim() || null,
@@ -68,7 +68,7 @@ export const updateInvestisseur = (id: number, data: InvestisseurFormData) => {
   const payload = {
     id, // Crucial pour que JPA/Hibernate reconnaisse qu'il s'agit d'une mise à jour
     ...data,
-    secteur: data.secteur?.trim() || null,
+    secteursActivite: data.secteursActivite || [],
     adresse: data.adresse?.trim() || null,
     email: data.email?.trim() || null,
     telephone: data.telephone?.trim() || null,
@@ -79,6 +79,16 @@ export const deleteInvestisseur = (id: number) =>
   request<void>(`/investisseurs/${id}`, { method: 'DELETE' });
 export const getInvestisseurCountByType = () =>
   request<InvestisseurCount>('/investisseurs/count/by-type');
+
+// ---- Secteur d'Activité ----
+export const getSecteurs = async () => unwrapList<SecteurActivite>(await request<any>('/secteurs-activite'));
+export const getSecteurById = (id: number) => request<SecteurActivite>(`/secteurs-activite/${id}`);
+export const createSecteur = (data: SecteurActivite) =>
+  request<SecteurActivite>('/secteurs-activite', { method: 'POST', body: JSON.stringify(data) });
+export const updateSecteur = (id: number, data: SecteurActivite) =>
+  request<SecteurActivite>(`/secteurs-activite/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const deleteSecteur = (id: number) =>
+  request<void>(`/secteurs-activite/${id}`, { method: 'DELETE' });
 
 // ---- Commune ----
 export const getCommunes = async () => unwrapList<Commune>(await request<any>('/communes'));
